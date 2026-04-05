@@ -1,19 +1,40 @@
-import { Button } from "@/components/ui/button"
+'use client'
+import { Renderer,StateProvider,ActionProvider,VisibilityProvider,ValidationProvider,useUIStream } from "@json-render/react"
+import { registry } from "@/lib/registry"
 
 export default function Page() {
+  const {spec,isStreaming,send} = useUIStream({api:'/api/generate',})
+
+  const handleSubmit = (e:React.FormEvent<HTMLFormElement>)=>{
+    e.preventDefault()
+
+    const formData = new FormData(e.currentTarget)
+    send(formData.get('prompt') as string)
+  }
+
   return (
-    <div className="flex min-h-svh p-6">
-      <div className="flex max-w-md min-w-0 flex-col gap-4 text-sm leading-loose">
-        <div>
-          <h1 className="font-medium">Project ready!</h1>
-          <p>You may now add components and start building.</p>
-          <p>We&apos;ve already added the button component for you.</p>
-          <Button className="mt-2">Button</Button>
-        </div>
-        <div className="font-mono text-xs text-muted-foreground">
-          (Press <kbd>d</kbd> to toggle dark mode)
-        </div>
-      </div>
-    </div>
+    <StateProvider initialState={{}}>
+      <VisibilityProvider>
+        <ActionProvider handlers={{
+            submit:(params)=>console.log('Submit',params),
+            navigate:(params)=>console.log('Navigate',params)
+          }}
+        >
+          <ValidationProvider customFunctions={{}}>
+            <form onSubmit={handleSubmit}>
+              <input 
+                name="prompt" 
+                placeholder="Describe what you want..."
+                className="border p-2 rounded"
+              />
+              <button type="submit" disabled={isStreaming}>Generate</button>
+            </form>
+            <div className="mt-8">
+              <Renderer spec={spec} registry={registry} loading={isStreaming}/>
+            </div>
+          </ValidationProvider>
+        </ActionProvider>
+      </VisibilityProvider>
+    </StateProvider>
   )
 }
